@@ -1,0 +1,2 @@
+# Keep the files byte-identical to the builder's output: no line-ending conversion.
+* -text

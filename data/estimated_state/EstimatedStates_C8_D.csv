@@ -1,0 +1,9 @@
+Name,Value,Unit,Parameter
+Tdb_zone,293.15,K,To
+Cf2.T,293.15,K,Tf2
+Cr1.T,293.15,K,Tr1
+Cr2.T,293.15,K,Tr2
+Cr3.T,293.15,K,Tr3
+Cw1.T,293.15,K,Tw1
+Cw2.T,293.15,K,Tw2
+Cw3.T,293.15,K,Tw3

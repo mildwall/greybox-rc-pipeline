@@ -1,0 +1,121 @@
+# Legacy names -> the paper's notation (Chen, Korolija and Rovas, 2026).
+# Read by notebooks/notation.py. The same mapping in prose: notation_mapping.md.
+#
+# The legacy pipeline (models/, src/pipeline/, data/parameters/, results/)
+# keeps its own names. Notebooks translate them for display only.
+#
+# Topology, from the connect() statements in models/RC_BESTEST_int.mo:
+#
+#   T_out -R_e(Ne+1)- [C_eNe] - ... -R_e2- [C_e1] -R_e1- [C_z]   envelope chain
+#   [C_z] -R_iNi- [C_iNi] - ... -R_i1- [C_i1]                    interior chain
+#   T_out -R_inf- [C_z]                                          if i_inf = w/ R_inf
+#
+# The envelope chain is numbered from the zone outwards. The interior chain
+# is numbered from its deepest node towards the zone.
+
+parameters:
+
+  r_w1:
+    paper: R_e1
+    unit: m2.K/W
+    area: wall
+    desc: Envelope resistance next to the zone node
+  r_w2:
+    paper: R_e2
+    unit: m2.K/W
+    area: wall
+    desc: Envelope resistance, second from the zone
+  r_w3:
+    paper: R_e3
+    unit: m2.K/W
+    area: wall
+    desc: Envelope resistance, third from the zone
+  r_w4:
+    paper: R_e4
+    unit: m2.K/W
+    area: wall
+    desc: Envelope resistance, fourth from the zone (N_e = 3 only)
+  c_w1:
+    paper: C_e1
+    unit: J/(m2.K)
+    area: wall
+    desc: Envelope capacitance next to the zone
+  c_w2:
+    paper: C_e2
+    unit: J/(m2.K)
+    area: wall
+    desc: Envelope capacitance, second from the zone
+  c_w3:
+    paper: C_e3
+    unit: J/(m2.K)
+    area: wall
+    desc: Envelope capacitance, third from the zone
+  r_iw1:
+    paper: R_i1
+    unit: m2.K/W
+    area: interior
+    desc: Interior resistance next to the deepest interior node
+  r_iw2:
+    paper: R_i2
+    unit: m2.K/W
+    area: interior
+    desc: Interior resistance next to the zone (N_i = 2 only)
+  c_iw1:
+    paper: C_i1
+    unit: J/(m2.K)
+    area: interior
+    desc: Deepest interior capacitance
+  c_iw2:
+    paper: C_i2
+    unit: J/(m2.K)
+    area: interior
+    desc: Interior capacitance next to the zone (N_i = 2 only)
+  c_z:
+    paper: C_z
+    unit: J/(m2.K)
+    area: floor
+    desc: Zone capacitance (scaled by the wall area when N_e = 0)
+  r_inf:
+    paper: R_inf
+    unit: m2.K/W
+    area: floor
+    desc: Infiltration resistance between outdoor air and the zone
+  abs:
+    paper: beta_sol
+    unit: m2
+    scale: 12.0
+    desc: Solar coefficient; beta_sol = abs x 12 m2 window area (GHI input only)
+
+# Surface areas of BESTEST Case 900 used by the Modelica classes, m2.
+areas:
+  wall: 123.6
+  floor: 48.0
+  interior: 48.0
+  window: 12.0
+
+# Model classes: legacy prefix -> numbers of envelope and interior capacitances.
+structures:
+  C1_E:  {N_e: 0, N_i: 0}
+  C2_E:  {N_e: 1, N_i: 0}
+  C3_E:  {N_e: 2, N_i: 0}
+  C4_E:  {N_e: 3, N_i: 0}
+  C2_G:  {N_e: 0, N_i: 1}
+  C3_G:  {N_e: 1, N_i: 1}
+  C4_G:  {N_e: 2, N_i: 1}
+  C5_G:  {N_e: 3, N_i: 1}
+  C21_G: {N_e: 0, N_i: 2}
+  C31_G: {N_e: 1, N_i: 2}
+  C41_G: {N_e: 2, N_i: 2}
+  C6_G:  {N_e: 3, N_i: 2}
+
+# Other design choices: legacy code in the class name -> paper value.
+alpha_rad:
+  actrad: Real
+  glo: GHI
+n_sol:
+  sinzon: n_z
+  sinext: n_e
+  sinint: n_i
+i_inf:
+  noinf: w/o R_inf
+  sininf: w/ R_inf

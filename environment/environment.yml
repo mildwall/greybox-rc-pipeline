@@ -1,0 +1,15 @@
+# Environment for notebooks 01 to 05, src/greybox and scripts/identify_case900.py.
+#   conda env create -f environment/environment.yml
+#   conda activate greybox-pipeline
+# Without conda: python -m pip install -r environment/requirements.txt (Python 3.11).
+# The legacy pipeline (src/pipeline/GB_simulate.py) needs JModelica instead;
+# see environment/apptainer_setup.md.
+name: greybox-pipeline
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - -r requirements.txt

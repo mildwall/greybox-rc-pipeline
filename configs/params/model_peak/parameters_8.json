@@ -1,0 +1,46 @@
+{
+    "case_names": [
+        0
+    ],
+    "model_complexities": [
+        12
+    ],
+    "radiative_inputs": [
+        1,
+        7
+    ],
+    "solar_nodes": [
+        0,
+        1,
+        6
+    ],
+    "internal_gains": [
+        0
+    ],
+    "infiltrations": [
+        0,
+        1
+    ],
+    "overwrite": true,
+    "timestep": [
+        244
+    ],
+    "weather_location": [
+        0
+    ],
+    "train_day": [
+        7
+    ],
+    "valid_day": [
+        7
+    ],
+    "global_start": [
+        20
+    ],
+    "interval": [
+        0
+    ],
+    "bound": [
+        0
+    ]
+}

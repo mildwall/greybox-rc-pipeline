@@ -1,0 +1,4 @@
+Name,Free,Value,Minimum,Maximum,Covariance,Unit
+r_w1,True,1.30900534370772,0.1,10,0.02,(m2.K)/W
+c_z,True,100000.0,1000.0,100000,0.02,J/(m2.K)
+r_inf,True,2.29791547101763,0.1,10,0.02,(m2.K)/W

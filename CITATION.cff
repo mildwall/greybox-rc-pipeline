@@ -1,0 +1,52 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite the paper below."
+type: software
+title: "greybox-rc-pipeline: testing grey-box RC model structures for single-zone buildings"
+abstract: >-
+  Code, data and results for identifying and comparing single-zone grey-box
+  RC models of different structure on BESTEST Case 900. It holds the legacy
+  MPCPy and JModelica pipeline used for the paper, 232 committed
+  identification runs, and an open Python 3 runtime built on CasADi, IPOPT
+  and MUMPS.
+authors:
+  - family-names: Chen
+    given-names: Guokai
+    affiliation: University College London
+repository-code: "https://github.com/mildwall/greybox-rc-pipeline"
+license: MIT
+keywords:
+  - grey-box model
+  - RC network
+  - parameter identification
+  - building thermal model
+  - BESTEST
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Chen
+      given-names: Guokai
+    - family-names: Korolija
+      given-names: Ivan
+    - family-names: Rovas
+      given-names: Dimitrios
+  title: "Evaluating single-zone grey-box thermal models: Impact of model structure on prediction accuracy and computational cost"
+  journal: "Energy and Buildings"
+  volume: 357
+  start: 117139
+  year: 2026
+  doi: "10.1016/j.enbuild.2026.117139"
+references:
+  - type: data
+    authors:
+      - family-names: Chen
+        given-names: Guokai
+      - family-names: Korolija
+        given-names: Ivan
+      - family-names: Rovas
+        given-names: Dimitrios
+    title: "Data for \"Evaluating single-zone grey-box thermal models: Impact of model structure on prediction accuracy and computational cost\""
+    publisher:
+      name: University College London
+    year: 2026
+    doi: "10.5522/04/30082495"
+    license: CC-BY-4.0

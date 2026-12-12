@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb~
+
+# Pipeline debug artifacts
+Simulation_result/
+Temp/
+*.fmu
+*.mof
+*.stdout
+*.stderr
+
+# OS
+.DS_Store
+Thumbs.db
+*.stackdump
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# Env
+.env
+*.env.local

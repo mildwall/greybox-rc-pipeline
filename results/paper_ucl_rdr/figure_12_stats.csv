@@ -1,0 +1,13 @@
+Parameter,Category,Count,Total,Percentage
+Envelope Capacitance (N_e),1,46,192,23.958333333333336
+Envelope Capacitance (N_e),2,69,192,35.9375
+Envelope Capacitance (N_e),3,77,192,40.10416666666667
+Interior Capacitance (N_i),0,18,192,9.375
+Interior Capacitance (N_i),1,105,192,54.6875
+Interior Capacitance (N_i),2,69,192,35.9375
+Solar Node,$n_{\mathrm{e}}$,97,192,50.520833333333336
+Solar Node,$n_{\mathrm{i}}$,95,192,49.47916666666667
+Infiltration,w/ $R_\mathrm{inf}$,150,192,78.125
+Infiltration,w/o $R_\mathrm{inf}$,42,192,21.875
+Radiative Input,GHI,13,192,6.770833333333333
+Radiative Input,Real,179,192,93.22916666666666
