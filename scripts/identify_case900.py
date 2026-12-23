@@ -15,7 +15,9 @@ Usage, from the repository root:
     python scripts/identify_case900.py --workers 6
     python scripts/identify_case900.py --resume         # skip runs already written
 
-The two files are rewritten after every finished run. The rates in runs.csv
+The two files are rewritten after every finished run. A run whose state
+estimation failed or in which no start converged is not written; the script
+names it, does the other runs and ends with an error. The rates in runs.csv
 count all 21 starts; notebook 04 recounts them as the legacy runs did
 (starts 1 to 20).
 """
@@ -123,10 +125,17 @@ def main():
         jobs = [job for job in jobs if job not in finished]
     print(f"{len(jobs)} identifications, {args.starts + 1} starts each, {args.workers} workers")
 
+    failed = []
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         futures = {pool.submit(run_one, c, day, args.starts, args.seed): (c, day) for c, day in jobs}
         for done, future in enumerate(as_completed(futures), 1):
-            run, run_starts = future.result()
+            try:
+                run, run_starts = future.result()
+            except RuntimeError as error:
+                config, day = futures[future]
+                failed.append(f"{config} day {day}")
+                print(f"[{done}/{len(jobs)}] {config} day {day} FAILED: {error}", flush=True)
+                continue
             runs.append(run)
             starts.extend(run_starts)
             save(runs, starts, args.out)
@@ -134,7 +143,10 @@ def main():
                   f"train {run['rmse_train']:.3f} K, test {run['rmse_test']:.3f} K, {run['seconds']:.0f} s",
                   flush=True)
 
-    print(f"written to {args.out}")
+    if len(failed) < len(jobs):
+        print(f"written to {args.out}")
+    if failed:
+        sys.exit(f"{len(failed)} of {len(jobs)} runs failed and are not in the results: " + ", ".join(failed))
 
 
 if __name__ == "__main__":

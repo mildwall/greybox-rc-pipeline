@@ -10,7 +10,7 @@ Reproducibility compendium and Python 3 identification runtime for single-zone g
 Single-zone grey-box thermal models predict indoor zone-air temperature with a low-order network of thermal resistances (R) and capacitances (C). Building physics defines the network structure, and parameter identification fits the R and C values from data. This repository accompanies [Chen, Korolija, and Rovas (2026)](https://doi.org/10.1016/j.enbuild.2026.117139), which evaluates 116 RC model configurations across 33,408 weekly identification problems to compare test-week prediction accuracy against solver time. The repository contains three components:
 
 - **Paper reproduction.** `notebooks/05_paper_results.ipynb` recomputes Tables 4 and 5 and Figures 7 to 13 from local repository files in under a minute and checks every value against the published paper.
-- **Python 3 runtime.** `src/greybox/` implements the RC models and parameter identification in plain Python 3 with CasADi, IPOPT, and MUMPS. Against the archived HPC runs, it matches 456 of 464 predictions within 0.02 K and reproduces 28 of 28 re-identified runs within 0.05 K training-week RMSE.
+- **Python 3 runtime.** `src/greybox/` implements the RC models and parameter identification in plain Python 3 with CasADi, IPOPT, and MUMPS. Against the archived HPC runs, it matches 456 of 464 predictions within 0.02 K and reproduces 28 of 28 re-identified runs within 0.05 K training-week RMSE and 26 of 28 within 0.05 K test-week RMSE.
 - **Archived legacy pipeline.** `src/pipeline/`, `src/mopy/`, and `models/` keep the Python 2.7, JModelica.org, and MPCPy HPC workflow as it ran, alongside 232 committed BESTEST Case 900 demonstrator runs for provenance.
 
 ## Quick start
@@ -73,7 +73,7 @@ Run the command below from the repository root to repeat the 28-case Case 900 be
 python scripts/identify_case900.py --test --workers 4
 ```
 
-This 28-case subset took 20 minutes on a 16-thread desktop with 12 workers. See [Architecture and validation](#architecture-and-validation) for subset composition, per-run timings, and validation against the legacy runs.
+This 28-case subset took 43 minutes with 8 workers on a 16-thread desktop that also ran other jobs. See [Architecture and validation](#architecture-and-validation) for subset composition, per-run timings, and validation against the legacy runs.
 
 ## Key results
 
@@ -134,9 +134,17 @@ All five notebooks store their saved outputs and read only files inside this rep
 
 The Python 3 runtime in `src/greybox/` implements the RC models and parameter identification in plain Python 3. It uses CasADi with IPOPT and the open-source linear solver MUMPS, and requires only Python 3.11 and packages from PyPI.
 
-Notebook 04 validates the Python 3 runtime against the 232 committed legacy runs. Each run stores two predictions, one for the training week and one for the test week, for 464 predictions in total. With the committed parameters and fitted initial node temperatures, the Python 3 runtime matches 456 of those 464 predictions within 0.02 K. Re-identifying 28 of the runs with the Python 3 runtime produces a training-week RMSE within 0.05 K of the legacy result in every one of them.
+Notebook 04 validates the Python 3 runtime against the 232 committed legacy runs. Each run stores two predictions, one for the training week and one for the test week, for 464 predictions in total. With the committed parameters, and initial node temperatures fitted within 250 to 340 K, the Python 3 runtime matches 456 of those 464 predictions within 0.02 K. When it estimates the initial node temperatures itself from the day before each week, it matches 412 within 0.02 K, among them the other eight, and 453 within 0.1 K.
 
-The `--test` flag in `scripts/identify_case900.py` defines that 28-case benchmark subset. Each model name counts its resistances and capacitances, such as 4R3C and 7R6C. The subset includes one configuration for each of the 12 RC structures, plus the 4R3C and 7R6C models with solar gains on the interior node, and runs each configuration on both weeks from the 232-run grid. The script writes its output to `results/case900_open/`, which already contains the committed output of this command. Most single runs take under a minute, and the slowest took about 20 minutes. Dropping `--test` repeats all 232 runs and takes hours.
+The Python 3 runtime counts the training error as JModelica did, at three weighted points in every hour (Notebook 03). Re-identifying 28 of the runs with it produces a training-week RMSE within 0.05 K of the legacy result in every one of them. The test-week RMSE is within 0.01 K in 23 runs and within 0.05 K in 26. In the other two, the Python 3 runtime found a better optimum on the training week.
+
+The tests in `tests/` check the points and weights of the training error, compare the objective with the values stored by six legacy runs, and check that a failed identification stops with an error. They take a few seconds:
+
+```bash
+python -m unittest discover tests
+```
+
+The `--test` flag in `scripts/identify_case900.py` defines that 28-case benchmark subset. Each model name counts its resistances and capacitances, such as 4R3C and 7R6C. The subset includes one configuration for each of the 12 RC structures, plus the 4R3C and 7R6C models with solar gains on the interior node, and runs each configuration on both weeks from the 232-run grid. The script writes its output to `results/case900_open/`, which already contains the committed output of this command. Of these 28 runs, 20 took under a minute, and the slowest took 43 minutes. Dropping `--test` repeats all 232 runs and takes hours.
 
 ### Archived legacy HPC pipeline
 
@@ -178,6 +186,7 @@ This repository also includes 232 earlier runs of BESTEST Case 900 in `results/c
 | `scripts/` | Legacy HPC job scripts, `identify_case900.py`, and `paper_test_week_sums.py` |
 | `src/pipeline/`, `src/mopy/` | Archived legacy identification pipeline in Python 2.7 and Python 3 |
 | `src/greybox/` | Standalone Python 3 runtime |
+| `tests/` | Tests of the Python 3 runtime |
 
 `docs/notation_mapping.md` maps legacy code names such as `r_w1`, `c_iw1`, and `abs` to the paper's symbols R_e1, C_i1, and β_sol.
 

@@ -62,10 +62,12 @@ def best_fit(cfg, theta, data, stored, bounds=START_RANGE):
 def legacy_objective(name):
     """J of a legacy run's parameters on the open runtime's training problem.
 
-    The best J of the two runtimes differ for two reasons: the problems
-    differ (collocation of the inputs, estimated start values) and the
-    searches differ. Comparing this J with the stored legacy J measures the
-    first; comparing the open optimum with it measures the second.
+    Both runtimes count the training error at the same weighted points, so
+    this J should be close to the stored one. The best J of the two runtimes
+    can still differ for two reasons: the problems differ (for example in
+    the estimated start values) and the searches differ. Comparing this J with
+    the stored legacy J measures the first; comparing the open optimum with
+    it measures the second.
     """
     cfg, start_day, _ = legacy.parse_run(name)
     names = cfg.parameter_names()

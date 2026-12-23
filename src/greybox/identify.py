@@ -9,13 +9,19 @@ The method follows the legacy pipeline (src/pipeline/GB_simulate.py):
 2. Parameter estimation over the training window by direct collocation, as
    JModelica did it for MPCPy: one element per sample interval (1 h),
    3 Radau points per element and inputs taken at the collocation points.
-   The objective J is the sum of squared zone-air errors at the hourly
-   samples times the sample interval, in K2 s; this matches the J values the
-   legacy runs stored. Initial states are fixed from step 1, computed with the
-   base parameter values.
+   The objective J is the integral of the squared zone-air error over the
+   window, in K2 s, computed as JModelica did it: the error is counted at the
+   Radau points of every hour (9.3, 38.7 and 60 minutes) with the Radau
+   weights (0.376, 0.512 and 0.111), against the reference interpolated
+   between its 10-minute values. Step 1 counts the error in the same way.
+   Initial states are fixed from step 1, computed with the base parameter
+   values.
 3. Multi-start: a centred Latin Hypercube sample within the bounds plus the
    base values. The best start is the lowest objective among the solves that
    IPOPT reports as successful.
+
+A failed state estimation, or a search in which no start converged, raises a
+RuntimeError. The legacy pipeline went on in both cases.
 
 Differences from the legacy runs: IPOPT 3.14 with MUMPS instead of IPOPT 3.12
 with HSL MA57, CasADi instead of JModelica's own collocation, the state
@@ -50,11 +56,12 @@ def _state_bounds(cfg):
     return np.array(lo), np.array(hi)
 
 
-def estimate_state(cfg, theta, prior, sample="1h"):
+def estimate_state(cfg, theta, prior, sample="1h", degree=3):
     """States at the end of the data frame `prior`, as in the legacy pipeline.
 
     `prior` is one day of inputs on a regular grid (see inputs.case900_inputs)
-    with the reference zone-air temperature in column T_z.
+    with the reference zone-air temperature in column T_z. Raises RuntimeError
+    if the least-squares fit fails.
     """
     A, B = build(cfg, theta)
     U = input_matrix(cfg, prior)
@@ -67,11 +74,27 @@ def estimate_state(cfg, theta, prior, sample="1h"):
     response[0] = np.eye(n)
     for k in range(1, len(U)):
         response[k] = Ad @ response[k - 1]
-    on_sample = sample_times(prior.index, sample)
-    Phi = response[on_sample, 0, :]
-    y = prior["T_z"].to_numpy()[on_sample] - forced[on_sample, 0]
-    x0 = lsq_linear(Phi, y, bounds=_state_bounds(cfg)).x
-    x_end = response[-1] @ x0 + forced[-1]
+
+    # The error is counted at the Radau points of every hour, as in Problem.
+    # Each is reached by one step from the last grid point at or before it.
+    t_data = (prior.index - prior.index[0]).total_seconds().to_numpy()
+    t_elem = t_data[sample_times(prior.index, sample)]
+    tau, _, weights = radau(degree)
+    Phi, y = [], []
+    for tau_j, w_j in zip(tau[1:], weights):
+        t_j = t_elem[:-1] + (t_elem[1] - t_elem[0]) * tau_j
+        k = np.searchsorted(t_data, t_j, side="right") - 1
+        Aj, B0, B1 = discretize(A, B, t_j[0] - t_data[k[0]])
+        U_j = np.column_stack([np.interp(t_j, t_data, u) for u in U.T])
+        forced_j = forced[k] @ Aj.T + U[k] @ B0.T + (U_j - U[k]) @ B1.T
+        target = np.interp(t_j, t_data, prior["T_z"].to_numpy())
+        Phi.append(np.sqrt(w_j) * (Aj @ response[k])[:, 0, :])
+        y.append(np.sqrt(w_j) * (target - forced_j[:, 0]))
+    fit = lsq_linear(np.concatenate(Phi), np.concatenate(y), bounds=_state_bounds(cfg))
+    if not (fit.success and np.isfinite(fit.x).all()):
+        raise RuntimeError(f"state estimation of {cfg.modelica_class()} failed for the day "
+                           f"from {prior.index[0]}: {fit.message}")
+    x_end = response[-1] @ fit.x + forced[-1]
     return x_end - (x_end[0] - prior["T_z"].iloc[-1])
 
 
@@ -82,9 +105,11 @@ def sample_times(index, sample):
 
 
 def radau(degree):
-    """Radau points tau (with 0 prepended) and the derivative matrix D.
+    """Radau points tau (with 0 prepended), derivative matrix D and weights.
 
-    D[r, j] is the derivative of Lagrange basis polynomial r at point j.
+    D[r, j] is the derivative of Lagrange basis polynomial r at point j. The
+    weights belong to tau[1:]; with them the weighted sum of a polynomial of
+    degree 2 * degree - 2 or lower is its exact integral from 0 to 1.
     """
     tau = [0.0] + ca.collocation_points(degree, "radau")
     D = np.zeros((degree + 1, degree + 1))
@@ -94,7 +119,9 @@ def radau(degree):
             if s != r:
                 p *= np.poly1d([1.0, -tau[s]]) / (tau[r] - tau[s])
         D[r] = [np.polyder(p)(t) for t in tau]
-    return np.array(tau), D
+    powers = np.vander(tau[1:], increasing=True).T
+    weights = np.linalg.solve(powers, 1 / np.arange(1, degree + 1))
+    return np.array(tau), D, weights
 
 
 class Problem:
@@ -114,7 +141,7 @@ class Problem:
         t_elem = t_data[on_sample]                          # element boundaries
         h = t_elem[1] - t_elem[0]
         N = len(t_elem) - 1
-        tau, D = radau(d)
+        tau, D, weights = radau(d)
 
         # inputs at every collocation point, by linear interpolation
         U = input_matrix(cfg, data)
@@ -134,12 +161,11 @@ class Problem:
             u_j = U_col[j - 1::d]                           # (N, inputs)
             g.append(ca.vec(slope - h * (ca.mtimes(A, X[:, j:N * d + 1:d]) + ca.mtimes(B, u_j.T))))
 
-        # Squared error at the hourly samples (element ends), times the
-        # sample interval. This reproduces the J values stored by the legacy
-        # runs (J of about 3600 s x sum of squared hourly errors).
-        y = data["T_z"].to_numpy()[on_sample][1:]
-        err = X[0, d:N * d + 1:d] - y.reshape(1, -1)
-        J = h * ca.sumsqr(err)
+        # Integral of the squared error: the weighted sum over the Radau points
+        # of every element, times the element length.
+        y = np.interp(t_col, t_data, data["T_z"].to_numpy())
+        err = X[0, 1:] - y.reshape(1, -1)
+        J = h * ca.dot(np.tile(weights, N).reshape(1, -1), err ** 2)
         nlp = {"x": ca.veccat(z, X), "f": J, "g": ca.vertcat(*g)}
         self.solver = ca.nlpsol("rc", "ipopt", nlp, {"ipopt": IPOPT_OPTIONS, "print_time": False})
         self.n_z = len(self.names)
@@ -184,14 +210,21 @@ def lhs_starts(names, bounds, n, seed=0):
 
 
 def identify(cfg, train, prior, bounds, base, n_starts=20, seed=0, sample="1h"):
-    """Multi-start identification. Returns (best result, list of all results)."""
+    """Multi-start identification. Returns (best result, list of all results).
+
+    Raises RuntimeError if the state estimation fails or no start converged.
+    """
     names = cfg.parameter_names()
     base = pd.Series({p: base[p] for p in names})
     x0 = estimate_state(cfg, base, prior, sample)
     problem = Problem(cfg, train, x0, bounds, sample)
     starts = lhs_starts(names, bounds, n_starts, seed) + [base]
     results = [problem.solve(s) for s in starts]
-    solved = [r for r in results if r["success"]] or results
+    solved = [r for r in results if r["success"]]
+    if not solved:
+        messages = ", ".join(sorted({r["status"] for r in results}))
+        raise RuntimeError(f"none of the {len(results)} starts of {cfg.modelica_class()} converged for "
+                           f"the training period from {train.index[0]}: {messages}")
     best = min(solved, key=lambda r: r["J"])
     return best, results
 
